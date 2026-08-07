@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import iskallia.vault.client.data.ClientPartyData;
@@ -15,7 +16,8 @@ final class PartyMemberPresentation {
     private PartyMemberPresentation() {
     }
 
-    static String line(@Nullable Party party, @Nullable UUID memberId, @Nullable UUID localPlayerId) {
+    @Nonnull
+    static String prefix(@Nullable Party party, @Nullable UUID memberId, @Nullable UUID localPlayerId) {
         String memberName = PartyPlayerLookup.resolvePlayerName(memberId);
         StringBuilder line = new StringBuilder(memberName);
         if (party != null && memberId != null && memberId.equals(party.getLeader())) {
@@ -28,14 +30,22 @@ final class PartyMemberPresentation {
             line.append(" [").append(new TranslatableComponent("screen.vaultpartyui.offline").getString()).append("]");
         }
 
+        return Objects.requireNonNull(line.toString());
+    }
+
+    @Nonnull
+    static String difficultyLabel(@Nullable UUID memberId) {
+        String difficulty = PartyDifficultyCache.displayName(memberId);
+        return difficulty == null || difficulty.isBlank() ? "" : " [" + difficulty + "]";
+    }
+
+    @Nonnull
+    static String suffix(@Nullable UUID memberId) {
         PartyMember cachedMember = ClientPartyData.getCachedMember(memberId);
-        if (cachedMember != null) {
-            if (cachedMember.status != PartyMember.Status.NORMAL) {
-                line.append(" - ").append(cachedMember.status.name());
-            }
-            line.append(" - ").append(formatHealth(cachedMember.healthPts)).append(" \u2764");
+        if (cachedMember != null && cachedMember.status != PartyMember.Status.NORMAL) {
+            return " - " + cachedMember.status.name();
         }
-        return line.toString();
+        return "";
     }
 
     static int color(@Nullable UUID memberId) {
@@ -45,10 +55,6 @@ final class PartyMemberPresentation {
 
         PartyMember cachedMember = ClientPartyData.getCachedMember(memberId);
         return cachedMember == null ? 0xFFFFFF : statusColor(cachedMember.status);
-    }
-
-    private static String formatHealth(float hp) {
-        return String.format(Locale.ROOT, "%.1f", hp);
     }
 
     private static int statusColor(@Nullable PartyMember.Status status) {

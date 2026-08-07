@@ -189,22 +189,59 @@ final class PartyPanelRenderer {
         drawPlayerHead(poseStack, memberId, x, rowY);
         x += HEAD_SIZE + 4;
 
-        String lineText = PartyMemberPresentation.line(currentParty, memberId, PartyPlayerLookup.getLocalPlayerId());
+        UUID localPlayerId = PartyPlayerLookup.getLocalPlayerId();
+        String prefix = PartyMemberPresentation.prefix(currentParty, memberId, localPlayerId);
+        String difficulty = PartyMemberPresentation.difficultyLabel(memberId);
+        String lineText = prefix + difficulty + PartyMemberPresentation.suffix(memberId);
         int actionX = actionX(panelX, panelWidth);
-        int nameWidth = Math.max(0, actionX - x - 6);
+        boolean showInviteToVoice = canInviteToVoice.test(memberId);
+        boolean showJoinVoice = !showInviteToVoice && canJoinVoice.test(memberId);
+        int nameRight = showInviteToVoice || showJoinVoice ? actionX - 6 : rowRight - 2;
+        int nameWidth = Math.max(0, nameRight - x);
         font.draw(poseStack, Objects.requireNonNull(font.plainSubstrByWidth(Objects.requireNonNull(lineText), nameWidth)), x, rowY, PartyMemberPresentation.color(memberId));
 
-        if (canInviteToVoice.test(memberId)) {
+        if (memberId != null && memberId.equals(localPlayerId) && !difficulty.isEmpty()) {
+            int difficultyX = x + font.width(Objects.requireNonNull(prefix));
+            int difficultyWidth = font.width(Objects.requireNonNull(difficulty));
+            if (difficultyX + difficultyWidth <= x + nameWidth
+                    && mouseX >= difficultyX && mouseX < difficultyX + difficultyWidth
+                    && mouseY >= rowY - 2 && mouseY < rowY + ROW_HEIGHT - 2) {
+                font.draw(poseStack, difficulty, difficultyX, rowY, 0xFFE3C38C);
+                queueTooltip.accept(new TranslatableComponent("screen.vaultpartyui.tip_change_difficulty"));
+            }
+        }
+
+        if (showInviteToVoice) {
             font.draw(poseStack, new TranslatableComponent("screen.vaultpartyui.invite_to_voice"), actionX, rowY, 0xA0E0A0);
             if (isActionHovered(mouseX, mouseY, actionX, rowY)) {
                 queueTooltip.accept(new TranslatableComponent("screen.vaultpartyui.tip_invite_to_voice"));
             }
-        } else if (canJoinVoice.test(memberId)) {
+        } else if (showJoinVoice) {
             font.draw(poseStack, new TranslatableComponent("screen.vaultpartyui.join_voice_group"), actionX, rowY, 0xA0E0A0);
             if (isActionHovered(mouseX, mouseY, actionX, rowY)) {
                 queueTooltip.accept(new TranslatableComponent("screen.vaultpartyui.tip_join_voice_group"));
             }
         }
+    }
+
+    static boolean isLocalDifficultyClicked(Font font, int panelX, int panelWidth, @Nullable UUID memberId,
+            int rowY, double mouseX, double mouseY, Party currentParty) {
+        UUID localPlayerId = PartyPlayerLookup.getLocalPlayerId();
+        if (memberId == null || !memberId.equals(localPlayerId)) return false;
+
+        int x = panelX + 12;
+        if (VoiceChatIntegration.isPlayerInLocalVoiceGroup(memberId)) x += VOICE_ICON_SIZE + 3;
+        x += HEAD_SIZE + 4;
+        String prefix = PartyMemberPresentation.prefix(currentParty, memberId, localPlayerId);
+        String difficulty = PartyMemberPresentation.difficultyLabel(memberId);
+        int difficultyX = x + font.width(Objects.requireNonNull(prefix));
+        int difficultyWidth = font.width(Objects.requireNonNull(difficulty));
+        // The local player's row never has a voice action, so its label can use
+        // all remaining space in the panel.
+        int nameWidth = Math.max(0, panelX + panelWidth - 12 - x);
+        return !difficulty.isEmpty() && difficultyX + difficultyWidth <= x + nameWidth
+                && mouseX >= difficultyX && mouseX < difficultyX + difficultyWidth
+                && mouseY >= rowY - 2 && mouseY < rowY + ROW_HEIGHT - 2;
     }
 
     private static void renderVoiceNotPartyRow(

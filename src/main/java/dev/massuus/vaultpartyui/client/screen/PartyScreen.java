@@ -55,7 +55,7 @@ public class PartyScreen extends Screen {
     private static final int ONLINE_ROW_HEIGHT = PartyOnlinePanelRenderer.ROW_HEIGHT;
     private static final long INVITE_COOLDOWN_MS = 8000L;
     private static final int STATE_REFRESH_INTERVAL_TICKS = 4;
-    private static final String MOD_VERSION = "VPUI v1.5.2";
+    private static final String MOD_VERSION = "VPUI v1.6";
     private static final String CURSEFORGE_URL = "https://www.curseforge.com/minecraft/mc-mods/vault-party-ui";
     private static final String CURSEFORGE_AUTHOR_URL = "https://www.curseforge.com/members/massuus/projects";
     private static final String GITHUB_RELEASES_API_URL = "https://api.github.com/repos/massuus/vault-party-ui/releases/latest";
@@ -87,25 +87,27 @@ public class PartyScreen extends Screen {
     private Component queuedTooltip;
     private final Map<UUID, Long> inviteCooldownUntilMs = new HashMap<>();
     private final List<UiToast> toasts = new ArrayList<>();
-    private final PartyScreenController controller;
+    private PartyScreenController controller;
 
     public PartyScreen(@Nullable Screen parentScreen) {
         super(new TranslatableComponent("screen.vaultpartyui.title"));
         this.parentScreen = parentScreen;
-        this.controller = new PartyScreenController(
-                this,
-                () -> this.currentParty,
-                () -> this.onlinePlayers,
-                this.inviteCooldownUntilMs,
-                INVITE_COOLDOWN_MS,
-                this::pushToast,
-                this::showClientMessage
-        );
     }
 
     @Override
     protected void init() {
         super.init();
+        if (this.controller == null) {
+            this.controller = new PartyScreenController(
+                    this,
+                    () -> this.currentParty,
+                    () -> this.onlinePlayers,
+                    this.inviteCooldownUntilMs,
+                    INVITE_COOLDOWN_MS,
+                    this::pushToast,
+                    this::showClientMessage
+            );
+        }
         Objects.requireNonNull(this.font, "font");
         PartyUpdateChecker.ensureStarted(MOD_VERSION, GITHUB_RELEASES_API_URL);
         rebuildState();
@@ -152,6 +154,7 @@ public class PartyScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        PartyDifficultyCache.update(sortedPartyMembers());
         this.stateRefreshTicks++;
         if (this.stateRefreshTicks >= STATE_REFRESH_INTERVAL_TICKS) {
             this.stateRefreshTicks = 0;
@@ -677,7 +680,7 @@ public class PartyScreen extends Screen {
         int leftPanelX = 20;
         int panelWidth = (this.width - 40 - PANEL_PADDING) / 2;
         int actionX = PartyPanelRenderer.actionX(leftPanelX, panelWidth);
-        if (mouseX < actionX || mouseX > actionX + PartyPanelRenderer.ACTION_WIDTH) {
+        if (mouseY < PartyPanelRenderer.listTop()) {
             return true;
         }
 
@@ -691,6 +694,12 @@ public class PartyScreen extends Screen {
 
         if (rowIndex < members.size()) {
             UUID memberId = members.get(rowIndex);
+            if (PartyPanelRenderer.isLocalDifficultyClicked(Objects.requireNonNull(this.font), leftPanelX, panelWidth,
+                    memberId, PartyPanelRenderer.rowY(rowIndex, this.partyScrollOffset), mouseX, mouseY, this.currentParty)) {
+                Minecraft.getInstance().setScreen(new DifficultySelectionScreen(this));
+                return true;
+            }
+            if (mouseX < actionX || mouseX > actionX + PartyPanelRenderer.ACTION_WIDTH) return true;
             if (this.controller.canInvitePartyMemberToVoice(memberId)) {
                 this.controller.invitePlayerToVoiceGroup(memberId);
             } else if (this.controller.canJoinPartyMemberVoiceGroup(memberId)) {
@@ -698,6 +707,8 @@ public class PartyScreen extends Screen {
             }
             return true;
         }
+
+        if (mouseX < actionX || mouseX > actionX + PartyPanelRenderer.ACTION_WIDTH) return true;
 
         if (!voiceRows.isEmpty()) {
             int voiceRowIndex = rowIndex - members.size();

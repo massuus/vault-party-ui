@@ -18,6 +18,13 @@ Client-side Forge mod for Vault Hunters (Minecraft 1.18.2) that provides a party
 
 ## Changelog
 
+### 1.6
+
+- Added each online party member's local Vault difficulty beside their name.
+- Added a difficulty picker: click your own difficulty label in the party list to change it.
+- Removed party-member HP values from the party list while retaining useful status indicators.
+- Fixed party-member names and difficulty labels being unnecessarily clipped at larger GUI scales.
+
 ### 1.5.2
 
 - Invite buttons are now available when you are not in a party; they create the party and run the invite action in one click.
