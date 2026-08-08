@@ -39,7 +39,7 @@ final class RowPresentation {
         return switch (row.state) {
             case INVITEABLE -> new TranslatableComponent("screen.vaultpartyui.invite");
             case PARTY_MEMBER -> (isPartyLeader ? new TranslatableComponent("screen.vaultpartyui.remove") : new TranslatableComponent("screen.vaultpartyui.in_your_party"));
-            case OTHER_PARTY -> new TranslatableComponent("screen.vaultpartyui.in_party");
+            case OTHER_PARTY -> new TranslatableComponent("screen.vaultpartyui.switch_request");
             case COOLDOWN -> new TranslatableComponent("screen.vaultpartyui.invited");
             case SELF -> new TranslatableComponent("screen.vaultpartyui.self");
             default -> null;
@@ -51,7 +51,7 @@ final class RowPresentation {
         return switch (row.state) {
             case INVITEABLE -> new TranslatableComponent("screen.vaultpartyui.tip_invite");
             case PARTY_MEMBER -> (isPartyLeader ? new TranslatableComponent("screen.vaultpartyui.tip_remove") : new TranslatableComponent("screen.vaultpartyui.tip_member"));
-            case OTHER_PARTY -> new TranslatableComponent("screen.vaultpartyui.tip_other_party");
+            case OTHER_PARTY -> new TranslatableComponent("screen.vaultpartyui.tip_switch_request");
             case COOLDOWN -> new TranslatableComponent("screen.vaultpartyui.tip_cooldown");
             case NO_ACTION -> new TranslatableComponent("screen.vaultpartyui.tip_no_action");
             default -> null;

@@ -7,7 +7,8 @@ Client-side Forge mod for Vault Hunters (Minecraft 1.18.2) that provides a party
 - Open a party UI with a keybind (default: `I`, rebindable in Controls).
 - Create/leave/disband party actions.
 - Invite nearby/all actions.
-- Invite handling (accept/decline) when not already in a party.
+- Invite handling (accept/decline), including party-switch requests with clickable chat actions.
+- Client-only party switch requests use readable private messages, with automatic leave/invite/accept coordination when both players have Vault Party UI.
 - Auto-accept modes: off, favorites only, or all.
 - Party member list panel.
 - Online player list with per-player `Invite` / `Remove` actions.
@@ -17,6 +18,13 @@ Client-side Forge mod for Vault Hunters (Minecraft 1.18.2) that provides a party
 - Invite your voice group to your Vault party, invite your party to voice chat, and see microphone icons for players in your current voice group.
 
 ## Changelog
+
+### 1.7
+
+- Added client-only party switch requests for players who are already in another party.
+- Added clickable Switch Party and Decline actions in private chat for Vault Party UI users.
+- Added a secure, expiring one-time handshake before the real party invite is sent.
+- Kept readable switch instructions as a fallback for players without Vault Party UI.
 
 ### 1.6
 

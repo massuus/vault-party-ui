@@ -55,7 +55,7 @@ public class PartyScreen extends Screen {
     private static final int ONLINE_ROW_HEIGHT = PartyOnlinePanelRenderer.ROW_HEIGHT;
     private static final long INVITE_COOLDOWN_MS = 8000L;
     private static final int STATE_REFRESH_INTERVAL_TICKS = 4;
-    private static final String MOD_VERSION = "VPUI v1.6";
+    private static final String MOD_VERSION = "VPUI v1.7";
     private static final String CURSEFORGE_URL = "https://www.curseforge.com/minecraft/mc-mods/vault-party-ui";
     private static final String CURSEFORGE_AUTHOR_URL = "https://www.curseforge.com/members/massuus/projects";
     private static final String GITHUB_RELEASES_API_URL = "https://api.github.com/repos/massuus/vault-party-ui/releases/latest";
@@ -104,8 +104,7 @@ public class PartyScreen extends Screen {
                     () -> this.onlinePlayers,
                     this.inviteCooldownUntilMs,
                     INVITE_COOLDOWN_MS,
-                    this::pushToast,
-                    this::showClientMessage
+                    this::pushToast
             );
         }
         Objects.requireNonNull(this.font, "font");
@@ -423,13 +422,13 @@ public class PartyScreen extends Screen {
             this.restorePreviousPartyButton.active = false;
         }
         if (this.leavePartyButton != null) {
-            this.leavePartyButton.visible = inParty;
+            this.leavePartyButton.visible = inParty && !hasInvite;
         }
         if (this.disbandPartyButton != null) {
-            this.disbandPartyButton.visible = inParty;
+            this.disbandPartyButton.visible = inParty && !hasInvite;
         }
         if (this.leaveVoiceGroupButton != null) {
-            this.leaveVoiceGroupButton.visible = inParty && VoiceChatIntegration.hasLocalVoiceGroup();
+            this.leaveVoiceGroupButton.visible = inParty && !hasInvite && VoiceChatIntegration.hasLocalVoiceGroup();
             this.leaveVoiceGroupButton.active = this.leaveVoiceGroupButton.visible;
         }
 
@@ -448,23 +447,23 @@ public class PartyScreen extends Screen {
         }
 
         if (this.inviteNearbyButton != null) {
-            this.inviteNearbyButton.visible = showInviteActions;
-            this.inviteNearbyButton.active = showInviteActions;
+            this.inviteNearbyButton.visible = showInviteActions && !hasInvite;
+            this.inviteNearbyButton.active = this.inviteNearbyButton.visible;
         }
         if (this.inviteAllButton != null) {
-            this.inviteAllButton.visible = showInviteActions;
-            this.inviteAllButton.active = showInviteActions;
+            this.inviteAllButton.visible = showInviteActions && !hasInvite;
+            this.inviteAllButton.active = this.inviteAllButton.visible;
         }
         if (this.inviteFavoritesButton != null) {
-            this.inviteFavoritesButton.visible = showInviteActions;
-            this.inviteFavoritesButton.active = showInviteActions && (inParty ? this.controller.hasInviteableFavorites() : this.controller.hasOnlineFavorites());
+            this.inviteFavoritesButton.visible = showInviteActions && !hasInvite;
+            this.inviteFavoritesButton.active = this.inviteFavoritesButton.visible && (inParty ? this.controller.hasInviteableFavorites() : this.controller.hasOnlineFavorites());
         }
         if (this.inviteVoiceGroupButton != null) {
-            this.inviteVoiceGroupButton.visible = showInviteActions && VoiceChatIntegration.hasLocalVoiceGroup();
+            this.inviteVoiceGroupButton.visible = showInviteActions && !hasInvite && VoiceChatIntegration.hasLocalVoiceGroup();
             this.inviteVoiceGroupButton.active = this.inviteVoiceGroupButton.visible && (inParty ? this.controller.hasInviteableVoiceGroupPlayersForParty(voiceGroupRowsNotInParty()) : !VoiceChatIntegration.getLocalVoiceGroupMemberIds().isEmpty());
         }
         if (this.invitePartyVoiceGroupButton != null) {
-            this.invitePartyVoiceGroupButton.visible = inParty && VoiceChatIntegration.isVoiceChatLoaded();
+            this.invitePartyVoiceGroupButton.visible = inParty && !hasInvite && VoiceChatIntegration.isVoiceChatLoaded();
             this.invitePartyVoiceGroupButton.active = this.invitePartyVoiceGroupButton.visible && this.controller.hasPartyMembersAvailableForVoiceInvite();
         }
         if (this.autoAcceptToggleButton != null) {
@@ -496,6 +495,15 @@ public class PartyScreen extends Screen {
             }
         }
 
+        if (hasInvite && inParty && this.acceptInviteButton != null && this.declineInviteButton != null) {
+            int inviteActionsWidth = this.acceptInviteButton.getWidth() + BUTTON_GAP + this.declineInviteButton.getWidth();
+            int inviteActionsX = this.width / 2 - inviteActionsWidth / 2;
+            this.acceptInviteButton.x = inviteActionsX;
+            this.acceptInviteButton.y = ACTION_BUTTON_Y;
+            this.declineInviteButton.x = inviteActionsX + this.acceptInviteButton.getWidth() + BUTTON_GAP;
+            this.declineInviteButton.y = ACTION_BUTTON_Y;
+        }
+
         updateInviteButtons();
         updateAutoAcceptToggleLabel();
     }
@@ -506,8 +514,8 @@ public class PartyScreen extends Screen {
             return false;
         }
         return ClientPartyInviteState.hasPendingInvite()
-                && this.currentParty == null
-                && !ClientPartySettings.shouldAutoAcceptInvite(client, ClientPartyInviteState.getInviterName());
+                && (this.currentParty != null
+                    || !ClientPartySettings.shouldAutoAcceptInvite(client, ClientPartyInviteState.getInviterName()));
     }
 
     private void renderActionGroupOutlines(@Nonnull PoseStack poseStack) {
@@ -799,14 +807,6 @@ public class PartyScreen extends Screen {
 
     private void pushToast(@Nullable Component message, int color) {
         PartyToastService.push(this.toasts, message, color);
-    }
-
-    private void showClientMessage(@Nullable Component message) {
-        Minecraft client = Minecraft.getInstance();
-        LocalPlayer player = client.player;
-        if (player != null && message != null) {
-            player.displayClientMessage(message, false);
-        }
     }
 
 }

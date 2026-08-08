@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -83,7 +84,7 @@ public final class ClientFavoritePlayers {
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            Files.write(file, FAVORITES.stream().map(UUID::toString).toList());
+            Files.write(file, FAVORITES.stream().map(id -> Objects.requireNonNull(id).toString()).toList());
         } catch (IOException ignored) {
         }
     }

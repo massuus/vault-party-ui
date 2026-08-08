@@ -3,11 +3,11 @@ package dev.massuus.vaultpartyui.client.screen;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
 import dev.massuus.vaultpartyui.client.ClientFavoritePlayers;
+import dev.massuus.vaultpartyui.client.ClientPartySwitchRequests;
 import dev.massuus.vaultpartyui.client.ClientTickEvents;
 import dev.massuus.vaultpartyui.client.VoiceChatIntegration;
 import iskallia.vault.client.data.ClientPartyInviteState;
@@ -28,7 +28,6 @@ final class PartyScreenController {
     private final Map<UUID, Long> inviteCooldownUntilMs;
     private final long inviteCooldownMs;
     private final ToastSink pushToast;
-    private final Consumer<Component> showClientMessage;
 
     PartyScreenController(
             Screen owner,
@@ -36,8 +35,7 @@ final class PartyScreenController {
             OnlinePlayersSupplier onlinePlayers,
             Map<UUID, Long> inviteCooldownUntilMs,
             long inviteCooldownMs,
-            ToastSink pushToast,
-            Consumer<Component> showClientMessage
+            ToastSink pushToast
     ) {
         this.owner = owner;
         this.currentParty = currentParty;
@@ -45,7 +43,6 @@ final class PartyScreenController {
         this.inviteCooldownUntilMs = inviteCooldownUntilMs;
         this.inviteCooldownMs = inviteCooldownMs;
         this.pushToast = pushToast;
-        this.showClientMessage = showClientMessage;
     }
 
     void sendPartyCommand(String command) {
@@ -81,6 +78,10 @@ final class PartyScreenController {
     }
 
     void acceptPendingInvite() {
+        if (isLocalPlayerInParty()) {
+            confirmSwitchParty();
+            return;
+        }
         respondToPendingInvite(true);
     }
 
@@ -100,6 +101,28 @@ final class PartyScreenController {
         new TranslatableComponent("screen.vaultpartyui.disband_confirm_message"),
         new TranslatableComponent("screen.vaultpartyui.disband_confirm_yes"),
         new TranslatableComponent("screen.vaultpartyui.disband_confirm_no")));
+    }
+
+    private void confirmSwitchParty() {
+        if (!ClientPartyInviteState.hasPendingInvite()) {
+            return;
+        }
+
+        String inviterName = ClientPartyInviteState.getInviterName();
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new ConfirmScreen(confirmed -> {
+            if (confirmed && ClientPartyInviteState.hasPendingInvite()) {
+                // Chat commands and mod packets share the same ordered connection, so the
+                // server processes leaving the old party before accepting the new invite.
+                sendPartyCommand("party leave");
+                respondToPendingInvite(true);
+            }
+            mc.setScreen(this.owner);
+        },
+        new TranslatableComponent("screen.vaultpartyui.switch_party_confirm_title"),
+        new TranslatableComponent("screen.vaultpartyui.switch_party_confirm_message", inviterName == null ? "?" : inviterName),
+        new TranslatableComponent("screen.vaultpartyui.switch_party_confirm_yes"),
+        new TranslatableComponent("screen.vaultpartyui.switch_party_confirm_no")));
     }
 
     boolean isPartyLeader() {
@@ -296,10 +319,9 @@ final class PartyScreenController {
                 yield false;
             }
             case OTHER_PARTY -> {
-                Component message = new TranslatableComponent("screen.vaultpartyui.already_in_party_local", player.name);
-                this.showClientMessage.accept(message);
-                toast(message, 0xE3C38C);
-                yield false;
+                ClientPartySwitchRequests.sendSwitchRequest(player.name);
+                toast(new TranslatableComponent("screen.vaultpartyui.toast_switch_request_sent", player.name), 0xE3C38C);
+                yield true;
             }
             case COOLDOWN -> {
                 toast(new TranslatableComponent("screen.vaultpartyui.tip_cooldown"), 0xB0B0B0);
