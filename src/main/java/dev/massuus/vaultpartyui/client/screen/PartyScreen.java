@@ -55,7 +55,7 @@ public class PartyScreen extends Screen {
     private static final int ONLINE_ROW_HEIGHT = PartyOnlinePanelRenderer.ROW_HEIGHT;
     private static final long INVITE_COOLDOWN_MS = 8000L;
     private static final int STATE_REFRESH_INTERVAL_TICKS = 4;
-    private static final String MOD_VERSION = "VPUI v1.7";
+    private static final String MOD_VERSION = "VPUI v1.7.1";
     private static final String CURSEFORGE_URL = "https://www.curseforge.com/minecraft/mc-mods/vault-party-ui";
     private static final String CURSEFORGE_AUTHOR_URL = "https://www.curseforge.com/members/massuus/projects";
     private static final String GITHUB_RELEASES_API_URL = "https://api.github.com/repos/massuus/vault-party-ui/releases/latest";

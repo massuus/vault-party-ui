@@ -19,6 +19,10 @@ Client-side Forge mod for Vault Hunters (Minecraft 1.18.2) that provides a party
 
 ## Changelog
 
+### 1.7.1
+
+- Fixed automatic party-member difficulty lookups issuing an unsupported command and showing an error while inside a vault.
+
 ### 1.7
 
 - Added client-only party switch requests for players who are already in another party.

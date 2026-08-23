@@ -12,6 +12,7 @@ import javax.annotation.Nullable;
 
 import dev.massuus.vaultpartyui.VaultPartyUiMod;
 import iskallia.vault.world.VaultDifficulty;
+import iskallia.vault.world.data.ServerVaults;
 import iskallia.vault.world.data.WorldSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -54,6 +55,9 @@ public final class PartyDifficultyCache {
         if (queryCooldown > 0) queryCooldown--;
         if (pendingId != null && ++pendingTicks > QUERY_TIMEOUT_TICKS) finishQuery();
         if (pendingId != null || queryCooldown > 0) return;
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.level != null && ServerVaults.isInVault(client.level)) return;
 
         long now = System.currentTimeMillis();
         UUID localId = PartyPlayerLookup.getLocalPlayerId();
