@@ -151,7 +151,7 @@ final class PartyOnlinePanelRenderer {
         Component action = RowPresentation.actionLabel(row, partyLeader);
         if (action != null) {
             String actionText = Objects.requireNonNull(action.getString());
-            font.draw(poseStack, actionText, actionX, rowY, RowPresentation.actionColor(row.state));
+            font.draw(poseStack, actionText, actionX, rowY, RowPresentation.actionColor(row));
         }
 
         boolean voiceIconHovered = inVoiceGroup && mouseX >= voiceIconX && mouseX <= voiceIconX + VOICE_ICON_SIZE && mouseY >= voiceIconY && mouseY <= voiceIconY + VOICE_ICON_SIZE;

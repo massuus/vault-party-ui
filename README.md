@@ -19,6 +19,32 @@ Client-side Forge mod for Vault Hunters (Minecraft 1.18.2) that provides a party
 
 ## Changelog
 
+### 1.8.3
+
+- Invite to team now creates a team automatically when needed, using the pack’s default name and sharing settings. It waits for the server team sync before inviting the selected player, including after the screen closes. Disconnecting, the target going offline, or a creation timeout cancels the pending invite.
+
+### 1.8.2
+
+- Added Invite to team in Team info on new packs, with a searchable, scrollable online player list. Existing teammates and yourself are excluded; team capacity and invite cooldowns disable unavailable actions. The server checks other players’ team membership.
+
+### 1.8.1
+
+- Removed the invite choice popup. Click Invite to send a normal invite; Shift-click Invite to request a party switch on new packs.
+
+### 1.8
+
+- Supports both the legacy party invite API and the unified party/team API in Remastered Pre-release v3.0.2.
+- New packs show Team info with members, sharing settings, and a confirmed Leave team action. Team invites remain under the pack's own controls and are never auto-accepted by Vault Party UI.
+- Shows teammate labels and disables known team-restricted Leave, Switch and Disband actions with explanations. Disband is restricted to leaders on new packs; older packs retain their previous behavior.
+- New packs offer Send party invite or Request party switch for individual invites, because other players' parties are no longer synced. Bulk actions continue to send normal invites.
+- Leaders can right-click party members to request removal on new packs, including offline members whose names the client knows. Unknown offline names require seeing the player online first. The server checks restrictions involving other teams, which clients cannot inspect.
+- Removal feedback reports a request instead of claiming success before the server confirms it.
+
+### 1.7.2
+
+- Fixed a crash on entering a world in Remastered Pre-release v3.0.2, which replaced the party invite API with a shared party/team invite API.
+- Retained compatibility with the older party invite API. Party invite actions and auto-accept ignore team invites.
+
 ### 1.7.1
 
 - Fixed automatic party-member difficulty lookups issuing an unsupported command and showing an error while inside a vault.
@@ -121,6 +147,20 @@ Compile only:
 ```powershell
 .\gradlew.bat compileJava
 ```
+
+To compile against another locally staged Vault jar, select its local Maven version with
+`-Pvault_hunters_version=<version>` and provide `-Pvault_hunters_jar=<path>`.
+The jar and matching POM must exist under `local-maven/dev/massuus/vault/the_vault/<version>/`.
+
+Run the compatibility checks with actual legacy and modern Vault jars:
+
+```powershell
+python tests/invite_compat.py <legacy-vault.jar> <modern-vault.jar>
+```
+
+These checks exercise the actual invite and team client state with a stubbed network sender,
+plus team restrictions and the absence of the team API on legacy packs. Full rendering and
+multiplayer flows still require an in-game check.
 
 ## Deploy To CurseForge Instance
 

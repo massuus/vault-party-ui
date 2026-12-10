@@ -13,6 +13,9 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import iskallia.vault.world.data.VaultPartyData.Party;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 
 final class PartyDebugData {
     static boolean ENABLED = false;
@@ -45,9 +48,14 @@ final class PartyDebugData {
         }
 
         Party debugParty = new Party();
+        CompoundTag nbt = new CompoundTag();
+        ListTag members = new ListTag();
         for (UUID memberId : memberIds) {
-            debugParty.addMember(memberId);
+            members.add(StringTag.valueOf(memberId.toString()));
         }
+        nbt.put("Members", members);
+        nbt.putUUID("leader", memberIds.iterator().next());
+        debugParty.deserializeNBT(nbt);
         return debugParty;
     }
 

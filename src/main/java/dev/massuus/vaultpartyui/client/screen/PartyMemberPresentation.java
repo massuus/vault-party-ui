@@ -8,6 +8,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import iskallia.vault.client.data.ClientPartyData;
+import dev.massuus.vaultpartyui.client.PartyTeamCompat;
 import iskallia.vault.client.data.ClientPartyData.PartyMember;
 import iskallia.vault.world.data.VaultPartyData.Party;
 import net.minecraft.network.chat.TranslatableComponent;
@@ -25,6 +26,9 @@ final class PartyMemberPresentation {
         }
         if (memberId != null && memberId.equals(localPlayerId)) {
             line.append(" [").append(Objects.requireNonNull(new TranslatableComponent("screen.vaultpartyui.self").getString())).append("]");
+        }
+        if (PartyTeamCompat.currentTeam().contains(memberId)) {
+            line.append(" [").append(new TranslatableComponent("screen.vaultpartyui.teammate").getString()).append("]");
         }
         if (memberId != null && !memberId.equals(localPlayerId) && !PartyPlayerLookup.isPlayerOnline(memberId)) {
             line.append(" [").append(new TranslatableComponent("screen.vaultpartyui.offline").getString()).append("]");

@@ -10,8 +10,8 @@ import dev.massuus.vaultpartyui.client.ClientFavoritePlayers;
 import dev.massuus.vaultpartyui.client.ClientPartySwitchRequests;
 import dev.massuus.vaultpartyui.client.ClientTickEvents;
 import dev.massuus.vaultpartyui.client.VoiceChatIntegration;
-import iskallia.vault.client.data.ClientPartyInviteState;
-import iskallia.vault.network.message.ServerboundPartyInviteResponseMessage;
+import dev.massuus.vaultpartyui.client.PartyInviteCompat;
+import dev.massuus.vaultpartyui.client.PartyTeamCompat;
 import iskallia.vault.world.data.VaultPartyData.Party;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -54,6 +54,46 @@ final class PartyScreenController {
         }
     }
 
+    boolean isTeamLocked() {
+        Party party = this.currentParty.get();
+        return PartyRules.leaveLocked(PartyInviteCompat.usesUnifiedInvites(), PartyPlayerLookup.getLocalPlayerId(),
+                party == null ? null : party.getMembers(), PartyTeamCompat.currentTeam());
+    }
+
+    boolean canDisband() {
+        Party party = this.currentParty.get();
+        return isLocalPlayerInParty() && (!PartyInviteCompat.usesUnifiedInvites() || isPartyLeader())
+                && !PartyRules.disbandLocked(PartyInviteCompat.usesUnifiedInvites(),
+                        party == null ? null : party.getMembers(), PartyTeamCompat.currentTeam());
+    }
+
+    boolean canRemove(UUID memberId) {
+        Party party = this.currentParty.get();
+        return party != null && memberId != null && party.getMembers().contains(memberId) && isPartyLeader()
+                && !memberId.equals(PartyPlayerLookup.getLocalPlayerId())
+                && !PartyRules.removeLocked(PartyInviteCompat.usesUnifiedInvites(), memberId,
+                        party.getMembers(), PartyTeamCompat.currentTeam());
+    }
+
+    void leaveParty() {
+        if (!isTeamLocked()) sendPartyCommand("party leave");
+    }
+
+    void confirmRemoveMember(UUID memberId) {
+        if (!canRemove(memberId)) return;
+        String name = PartyPlayerLookup.resolvePlayerName(memberId);
+        if (!name.matches("[A-Za-z0-9_]{1,16}") || "offline".equals(name)) {
+            toast(new TranslatableComponent("screen.vaultpartyui.member_name_unknown"), 0xB0B0B0);
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new ConfirmScreen(confirmed -> {
+            if (confirmed && canRemove(memberId)) sendPartyCommand("party remove " + name);
+            mc.setScreen(this.owner);
+        }, new TranslatableComponent("screen.vaultpartyui.remove_confirm_title", name),
+                new TranslatableComponent("screen.vaultpartyui.remove_confirm_message")));
+    }
+
     void restorePreviousParty(List<PreviousPartyMember> members) {
         if (members == null || members.isEmpty()) {
             toast(new TranslatableComponent("screen.vaultpartyui.toast_no_previous_party"), 0xB0B0B0);
@@ -78,6 +118,7 @@ final class PartyScreenController {
     }
 
     void acceptPendingInvite() {
+        if (isTeamLocked()) return;
         if (isLocalPlayerInParty()) {
             confirmSwitchParty();
             return;
@@ -90,9 +131,10 @@ final class PartyScreenController {
     }
 
     void confirmDisbandParty() {
+        if (!canDisband()) return;
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new ConfirmScreen(confirmed -> {
-            if (confirmed) {
+            if (confirmed && canDisband()) {
                 sendPartyCommand("party disband");
             }
             mc.setScreen(this.owner);
@@ -104,14 +146,16 @@ final class PartyScreenController {
     }
 
     private void confirmSwitchParty() {
-        if (!ClientPartyInviteState.hasPendingInvite()) {
+        if (!PartyInviteCompat.hasPendingInvite()) {
             return;
         }
 
-        String inviterName = ClientPartyInviteState.getInviterName();
+        String inviterName = PartyInviteCompat.getInviterName();
+        UUID confirmedInviteId = PartyInviteCompat.getInviteId();
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new ConfirmScreen(confirmed -> {
-            if (confirmed && ClientPartyInviteState.hasPendingInvite()) {
+            if (confirmed && !isTeamLocked() && confirmedInviteId != null
+                    && confirmedInviteId.equals(PartyInviteCompat.getInviteId())) {
                 // Chat commands and mod packets share the same ordered connection, so the
                 // server processes leaving the old party before accepting the new invite.
                 sendPartyCommand("party leave");
@@ -304,15 +348,17 @@ final class PartyScreenController {
         OnlinePlayer player = row.player;
         return switch (row.state) {
             case INVITEABLE -> {
-                sendPartyCommand("party invite " + player.name);
-                this.inviteCooldownUntilMs.put(player.id, System.currentTimeMillis() + this.inviteCooldownMs);
-                toast(new TranslatableComponent("screen.vaultpartyui.toast_invited", player.name), 0xA0E0A0);
+                if (PartyInviteCompat.usesUnifiedInvites() && Screen.hasShiftDown()) {
+                    ClientPartySwitchRequests.sendSwitchRequest(player.name);
+                } else {
+                    invitePlayer(player);
+                }
                 yield true;
             }
             case PARTY_MEMBER -> {
-                if (isPartyLeader()) {
+                if (canRemove(player.id)) {
                     sendPartyCommand("party remove " + player.name);
-                    toast(new TranslatableComponent("screen.vaultpartyui.toast_removed", player.name), 0xE0A0A0);
+                    toast(new TranslatableComponent("screen.vaultpartyui.toast_remove_requested", player.name), 0xE0A0A0);
                     yield true;
                 }
                 toast(new TranslatableComponent("screen.vaultpartyui.tip_member"), 0xE3C38C);
@@ -335,15 +381,21 @@ final class PartyScreenController {
         };
     }
 
+    private void invitePlayer(OnlinePlayer player) {
+        sendPartyCommand("party invite " + player.name);
+        this.inviteCooldownUntilMs.put(player.id, System.currentTimeMillis() + this.inviteCooldownMs);
+        toast(new TranslatableComponent("screen.vaultpartyui.toast_invited", player.name), 0xA0E0A0);
+    }
+
     private void respondToPendingInvite(boolean accepted) {
-        if (!ClientPartyInviteState.hasPendingInvite()) {
+        if (!PartyInviteCompat.hasPendingInvite()) {
             return;
         }
 
-        UUID inviteId = ClientPartyInviteState.getInviteId();
+        UUID inviteId = PartyInviteCompat.getInviteId();
         if (inviteId != null) {
-            ServerboundPartyInviteResponseMessage.send(inviteId, accepted);
-            ClientPartyInviteState.clearInvite();
+            PartyInviteCompat.send(inviteId, accepted);
+            PartyInviteCompat.clearInvite();
         }
     }
 

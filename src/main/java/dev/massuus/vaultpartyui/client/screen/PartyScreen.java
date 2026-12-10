@@ -23,7 +23,7 @@ import dev.massuus.vaultpartyui.client.ClientPartySettings;
 import dev.massuus.vaultpartyui.client.ClientTickEvents;
 import dev.massuus.vaultpartyui.client.VoiceChatIntegration;
 import iskallia.vault.client.data.ClientPartyData;
-import iskallia.vault.client.data.ClientPartyInviteState;
+import dev.massuus.vaultpartyui.client.PartyInviteCompat;
 import iskallia.vault.world.data.VaultPartyData.Party;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -55,7 +55,7 @@ public class PartyScreen extends Screen {
     private static final int ONLINE_ROW_HEIGHT = PartyOnlinePanelRenderer.ROW_HEIGHT;
     private static final long INVITE_COOLDOWN_MS = 8000L;
     private static final int STATE_REFRESH_INTERVAL_TICKS = 4;
-    private static final String MOD_VERSION = "VPUI v1.7.1";
+    private static final String MOD_VERSION = "VPUI v1.8.3";
     private static final String CURSEFORGE_URL = "https://www.curseforge.com/minecraft/mc-mods/vault-party-ui";
     private static final String CURSEFORGE_AUTHOR_URL = "https://www.curseforge.com/members/massuus/projects";
     private static final String GITHUB_RELEASES_API_URL = "https://api.github.com/repos/massuus/vault-party-ui/releases/latest";
@@ -122,7 +122,7 @@ public class PartyScreen extends Screen {
         int createX = this.width / 2 - BUTTON_WIDTH / 2;
         this.createPartyButton = addRenderableWidget(new Button(createX, ACTION_BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT, new TranslatableComponent("screen.vaultpartyui.create"), button -> this.controller.sendPartyCommand("party create")));
         this.restorePreviousPartyButton = addRenderableWidget(new Button(createX + BUTTON_WIDTH + BUTTON_GAP, ACTION_BUTTON_Y, RESTORE_BUTTON_WIDTH, BUTTON_HEIGHT, new TranslatableComponent("screen.vaultpartyui.restore_previous"), button -> this.controller.restorePreviousParty(PreviousPartySnapshot.members())));
-        this.leavePartyButton = addRenderableWidget(new Button(leftRowX, ACTION_BUTTON_Y, MANAGE_BUTTON_WIDTH, BUTTON_HEIGHT, new TranslatableComponent("screen.vaultpartyui.leave_short"), button -> this.controller.sendPartyCommand("party leave")));
+        this.leavePartyButton = addRenderableWidget(new Button(leftRowX, ACTION_BUTTON_Y, MANAGE_BUTTON_WIDTH, BUTTON_HEIGHT, new TranslatableComponent("screen.vaultpartyui.leave_short"), button -> this.controller.leaveParty()));
         this.disbandPartyButton = addRenderableWidget(new Button(leftRowX + MANAGE_BUTTON_WIDTH + BUTTON_GAP, ACTION_BUTTON_Y, MANAGE_BUTTON_WIDTH, BUTTON_HEIGHT, new TranslatableComponent("screen.vaultpartyui.disband_short"), button -> this.controller.confirmDisbandParty()));
         this.leaveVoiceGroupButton = addRenderableWidget(new Button(leftRowX + (MANAGE_BUTTON_WIDTH + BUTTON_GAP) * 2, ACTION_BUTTON_Y, LEAVE_VOICE_BUTTON_WIDTH, BUTTON_HEIGHT, new TranslatableComponent("screen.vaultpartyui.leave_voice_short"), button -> this.controller.leaveVoiceGroup()));
 
@@ -141,6 +141,10 @@ public class PartyScreen extends Screen {
             updateAutoAcceptToggleLabel();
             pushToast(new TranslatableComponent(Objects.requireNonNull(ClientPartySettings.getAutoAcceptMode().getToastKey())), 0xE3C38C);
         }));
+        if (PartyInviteCompat.usesUnifiedInvites()) {
+            addRenderableWidget(new Button(this.width - 120, this.height - BUTTON_HEIGHT * 2 - 12, 100, BUTTON_HEIGHT,
+                    new TranslatableComponent("screen.vaultpartyui.team_info"), button -> Minecraft.getInstance().setScreen(new PartyTeamScreen(this))));
+        }
 
         int targetBoxWidth = panelWidth - PANEL_PADDING * 2;
         this.targetBox = new EditBox(Objects.requireNonNull(this.font), rightPanelX + PANEL_PADDING, PANEL_TOP + 18, targetBoxWidth, 20, new TranslatableComponent("screen.vaultpartyui.target"));
@@ -188,8 +192,8 @@ public class PartyScreen extends Screen {
         GuiComponent.drawCenteredString(poseStack, screenFont, new TranslatableComponent("screen.vaultpartyui.party"), leftPanelX + panelWidth / 2, PANEL_TOP + 6, 0xE3C38C);
         GuiComponent.drawCenteredString(poseStack, screenFont, new TranslatableComponent("screen.vaultpartyui.players"), rightPanelX + panelWidth / 2, PANEL_TOP + 6, 0xE3C38C);
 
-        if (ClientPartyInviteState.hasPendingInvite()) {
-            String inviterName = ClientPartyInviteState.getInviterName();
+        if (PartyInviteCompat.hasPendingInvite()) {
+            String inviterName = PartyInviteCompat.getInviterName();
             String inviteText = Objects.requireNonNull(new TranslatableComponent("screen.vaultpartyui.pending_invite", inviterName == null ? "?" : inviterName).getString());
             int noticeWidth = screenFont.width(inviteText) + 14;
             int noticeX = this.width / 2 - noticeWidth / 2;
@@ -211,6 +215,7 @@ public class PartyScreen extends Screen {
         PartyScreenFooter.render(poseStack, screenFont, this.width, this.height, mouseX, mouseY, MOD_VERSION, PartyUpdateChecker.isUpdateAvailable());
         PartyToastService.render(poseStack, screenFont, this.width, this.toasts);
         renderRestorePreviousTooltip(poseStack, mouseX, mouseY);
+        renderPartyRulesTooltip(mouseX, mouseY);
         renderQueuedTooltip(poseStack, mouseX, mouseY);
 
 
@@ -230,7 +235,7 @@ public class PartyScreen extends Screen {
             return true;
         }
 
-        if (handlePartyPanelClick(mouseX, mouseY)) {
+        if (handlePartyPanelClick(mouseX, mouseY, button)) {
             return true;
         }
 
@@ -380,6 +385,7 @@ public class PartyScreen extends Screen {
         boolean hasInvite = shouldShowPendingInviteActions();
         if (this.acceptInviteButton != null) {
             this.acceptInviteButton.visible = hasInvite;
+            this.acceptInviteButton.active = !this.controller.isTeamLocked();
         }
         if (this.declineInviteButton != null) {
             this.declineInviteButton.visible = hasInvite;
@@ -423,9 +429,11 @@ public class PartyScreen extends Screen {
         }
         if (this.leavePartyButton != null) {
             this.leavePartyButton.visible = inParty && !hasInvite;
+            this.leavePartyButton.active = !this.controller.isTeamLocked();
         }
         if (this.disbandPartyButton != null) {
             this.disbandPartyButton.visible = inParty && !hasInvite;
+            this.disbandPartyButton.active = this.controller.canDisband();
         }
         if (this.leaveVoiceGroupButton != null) {
             this.leaveVoiceGroupButton.visible = inParty && !hasInvite && VoiceChatIntegration.hasLocalVoiceGroup();
@@ -513,9 +521,9 @@ public class PartyScreen extends Screen {
         if (client == null) {
             return false;
         }
-        return ClientPartyInviteState.hasPendingInvite()
+        return PartyInviteCompat.hasPendingInvite()
                 && (this.currentParty != null
-                    || !ClientPartySettings.shouldAutoAcceptInvite(client, ClientPartyInviteState.getInviterName()));
+                    || !ClientPartySettings.shouldAutoAcceptInvite(client, PartyInviteCompat.getInviterName()));
     }
 
     private void renderActionGroupOutlines(@Nonnull PoseStack poseStack) {
@@ -626,6 +634,22 @@ public class PartyScreen extends Screen {
         renderComponentTooltip(poseStack, tooltip, mouseX, mouseY);
     }
 
+    private void renderPartyRulesTooltip(int mouseX, int mouseY) {
+        if (isButtonHovered(this.leavePartyButton, mouseX, mouseY) && this.controller.isTeamLocked()
+                || isButtonHovered(this.acceptInviteButton, mouseX, mouseY) && this.controller.isTeamLocked()) {
+            queueTooltip(new TranslatableComponent("screen.vaultpartyui.team_locked"));
+        } else if (isButtonHovered(this.disbandPartyButton, mouseX, mouseY) && !this.controller.canDisband()) {
+            queueTooltip(new TranslatableComponent(this.controller.isPartyLeader()
+                    ? "screen.vaultpartyui.team_disband_locked" : "screen.vaultpartyui.leader_only"));
+        } else if (PartyInviteCompat.usesUnifiedInvites()
+                && (isButtonHovered(this.inviteAllButton, mouseX, mouseY)
+                || isButtonHovered(this.inviteNearbyButton, mouseX, mouseY)
+                || isButtonHovered(this.inviteFavoritesButton, mouseX, mouseY)
+                || isButtonHovered(this.inviteVoiceGroupButton, mouseX, mouseY))) {
+            queueTooltip(new TranslatableComponent("screen.vaultpartyui.bulk_invite_help"));
+        }
+    }
+
     private static boolean isButtonHovered(@Nullable Button button, int mouseX, int mouseY) {
         return button != null
                 && button.visible
@@ -680,7 +704,7 @@ public class PartyScreen extends Screen {
         return true;
     }
 
-    private boolean handlePartyPanelClick(double mouseX, double mouseY) {
+    private boolean handlePartyPanelClick(double mouseX, double mouseY, int button) {
         if (this.currentParty == null || !isInsidePartyPanel(mouseX, mouseY)) {
             return false;
         }
@@ -702,6 +726,10 @@ public class PartyScreen extends Screen {
 
         if (rowIndex < members.size()) {
             UUID memberId = members.get(rowIndex);
+            if (button == 1 && PartyInviteCompat.usesUnifiedInvites()) {
+                this.controller.confirmRemoveMember(memberId);
+                return true;
+            }
             if (PartyPanelRenderer.isLocalDifficultyClicked(Objects.requireNonNull(this.font), leftPanelX, panelWidth,
                     memberId, PartyPanelRenderer.rowY(rowIndex, this.partyScrollOffset), mouseX, mouseY, this.currentParty)) {
                 Minecraft.getInstance().setScreen(new DifficultySelectionScreen(this));

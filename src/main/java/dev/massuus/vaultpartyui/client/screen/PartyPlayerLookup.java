@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
+import dev.massuus.vaultpartyui.client.PartyTeamCompat;
 
 import com.mojang.authlib.GameProfile;
 
@@ -75,6 +76,9 @@ final class PartyPlayerLookup {
         String knownName = KNOWN_NAMES.get(playerId);
         if (knownName != null && !knownName.isBlank()) {
             return knownName;
+        }
+        for (var member : PartyTeamCompat.currentTeam().members()) {
+            if (member.id().equals(playerId)) return member.name();
         }
 
         ClientPacketListener connection = Minecraft.getInstance().getConnection();

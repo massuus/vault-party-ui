@@ -12,8 +12,7 @@ import javax.annotation.Nullable;
 
 import dev.massuus.vaultpartyui.VaultPartyUiMod;
 import iskallia.vault.client.data.ClientPartyData;
-import iskallia.vault.client.data.ClientPartyInviteState;
-import iskallia.vault.network.message.ServerboundPartyInviteResponseMessage;
+import dev.massuus.vaultpartyui.client.PartyInviteCompat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -138,16 +137,16 @@ public final class ClientPartySwitchRequests {
                     + READY_MARKER + player.getGameProfile().getName() + ":" + switchNonce + "]");
         }
 
-        if (!ClientPartyInviteState.hasPendingInvite()) {
+        if (!PartyInviteCompat.hasPendingInvite()) {
             return;
         }
 
-        String actualInviter = ClientPartyInviteState.getInviterName();
+        String actualInviter = PartyInviteCompat.getInviterName();
         if (actualInviter != null && actualInviter.equalsIgnoreCase(switchInviter)) {
-            java.util.UUID inviteId = ClientPartyInviteState.getInviteId();
+            java.util.UUID inviteId = PartyInviteCompat.getInviteId();
             if (inviteId != null) {
-                ServerboundPartyInviteResponseMessage.send(inviteId, true);
-                ClientPartyInviteState.clearInvite();
+                PartyInviteCompat.send(inviteId, true);
+                PartyInviteCompat.clearInvite();
                 player.displayClientMessage(new TranslatableComponent("screen.vaultpartyui.toast_switching_party", switchInviter), false);
             }
             clearSwitch();
@@ -158,6 +157,10 @@ public final class ClientPartySwitchRequests {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (player == null || ClientPartyData.getParty(player.getUUID()) == null) {
+            return;
+        }
+        if (isTeamLocked(player)) {
+            player.displayClientMessage(new TranslatableComponent("screen.vaultpartyui.team_locked"), false);
             return;
         }
 
@@ -198,10 +201,23 @@ public final class ClientPartySwitchRequests {
             return;
         }
 
+        if (isTeamLocked(player)) {
+            player.displayClientMessage(new TranslatableComponent("screen.vaultpartyui.team_locked"), false);
+            clearSwitch();
+            return;
+        }
+
         switchAccepted = true;
         waitingToLeave = true;
         switchTimeoutTicks = TIMEOUT_TICKS;
         player.chat("/party leave");
+    }
+
+    private static boolean isTeamLocked(LocalPlayer player) {
+        var party = ClientPartyData.getParty(player.getUUID());
+        var team = PartyTeamCompat.currentTeam();
+        return PartyInviteCompat.usesUnifiedInvites() && party != null && team.contains(player.getUUID())
+                && team.hasPairIn(party.getMembers());
     }
 
     private static void declineSwitchRequest() {

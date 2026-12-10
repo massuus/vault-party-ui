@@ -2,6 +2,8 @@ package dev.massuus.vaultpartyui.client.screen;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
+import dev.massuus.vaultpartyui.client.PartyInviteCompat;
+import dev.massuus.vaultpartyui.client.PartyTeamCompat;
 
 final class RowPresentation {
     private RowPresentation() {
@@ -34,8 +36,13 @@ final class RowPresentation {
         return 0x909090;
     }
 
+    static int actionColor(OnlineRow row) {
+        return isProtectedTeammate(row) ? 0xA0A0A0 : actionColor(row.state);
+    }
+
     static Component actionLabel(OnlineRow row, boolean isPartyLeader) {
         if (row == null) return null;
+        if (isProtectedTeammate(row)) return new TranslatableComponent("screen.vaultpartyui.teammate");
         return switch (row.state) {
             case INVITEABLE -> new TranslatableComponent("screen.vaultpartyui.invite");
             case PARTY_MEMBER -> (isPartyLeader ? new TranslatableComponent("screen.vaultpartyui.remove") : new TranslatableComponent("screen.vaultpartyui.in_your_party"));
@@ -48,14 +55,21 @@ final class RowPresentation {
 
     static Component tooltip(OnlineRow row, boolean isPartyLeader) {
         if (row == null) return null;
+        if (isProtectedTeammate(row)) return new TranslatableComponent("screen.vaultpartyui.team_member_locked");
         return switch (row.state) {
-            case INVITEABLE -> new TranslatableComponent("screen.vaultpartyui.tip_invite");
+            case INVITEABLE -> new TranslatableComponent(PartyInviteCompat.usesUnifiedInvites()
+                    ? "screen.vaultpartyui.hidden_party_explanation" : "screen.vaultpartyui.tip_invite");
             case PARTY_MEMBER -> (isPartyLeader ? new TranslatableComponent("screen.vaultpartyui.tip_remove") : new TranslatableComponent("screen.vaultpartyui.tip_member"));
             case OTHER_PARTY -> new TranslatableComponent("screen.vaultpartyui.tip_switch_request");
             case COOLDOWN -> new TranslatableComponent("screen.vaultpartyui.tip_cooldown");
             case NO_ACTION -> new TranslatableComponent("screen.vaultpartyui.tip_no_action");
             default -> null;
         };
+    }
+
+    private static boolean isProtectedTeammate(OnlineRow row) {
+        return row.state == RowState.PARTY_MEMBER && PartyInviteCompat.usesUnifiedInvites()
+                && PartyTeamCompat.currentTeam().contains(row.player.id);
     }
 
     static Component favoriteTooltip(boolean favorite) {

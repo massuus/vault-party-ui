@@ -11,8 +11,7 @@ import com.mojang.authlib.GameProfile;
 import dev.massuus.vaultpartyui.VaultPartyUiMod;
 import dev.massuus.vaultpartyui.client.screen.PartyScreen;
 import iskallia.vault.client.data.ClientPartyData;
-import iskallia.vault.client.data.ClientPartyInviteState;
-import iskallia.vault.network.message.ServerboundPartyInviteResponseMessage;
+import dev.massuus.vaultpartyui.client.PartyInviteCompat;
 import iskallia.vault.world.data.VaultPartyData.Party;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -72,6 +71,7 @@ public final class ClientTickEvents {
             return;
         }
         final Minecraft minecraftClient = Objects.requireNonNull(minecraft);
+        ClientTeamInvites.tick(minecraftClient);
         final LocalPlayer player = minecraftClient.player;
         while (ClientKeyMappings.OPEN_PARTY_UI.consumeClick()) {
             if (player != null) {
@@ -95,14 +95,14 @@ public final class ClientTickEvents {
             return;
         }
 
-        if (ClientPartyInviteState.hasPendingInvite()
+        if (PartyInviteCompat.hasPendingInvite()
                 && ClientPartyData.getParty(player.getUUID()) == null
-                && ClientPartySettings.shouldAutoAcceptInvite(minecraftClient, ClientPartyInviteState.getInviterName())) {
-            String inviterName = ClientPartyInviteState.getInviterName();
-            UUID inviteId = ClientPartyInviteState.getInviteId();
+                && ClientPartySettings.shouldAutoAcceptInvite(minecraftClient, PartyInviteCompat.getInviterName())) {
+            String inviterName = PartyInviteCompat.getInviterName();
+            UUID inviteId = PartyInviteCompat.getInviteId();
             if (inviteId != null) {
-                ServerboundPartyInviteResponseMessage.send(inviteId, true);
-                ClientPartyInviteState.clearInvite();
+                PartyInviteCompat.send(inviteId, true);
+                PartyInviteCompat.clearInvite();
                 if (inviterName != null && !inviterName.isEmpty()) {
                     Component msg = new TranslatableComponent("screen.vaultpartyui.auto_accepted", inviterName);
                     player.displayClientMessage(msg, false);

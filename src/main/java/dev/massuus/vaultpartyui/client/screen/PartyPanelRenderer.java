@@ -17,6 +17,8 @@ import javax.annotation.Nullable;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import dev.massuus.vaultpartyui.client.VoiceChatIntegration;
+import dev.massuus.vaultpartyui.client.PartyInviteCompat;
+import dev.massuus.vaultpartyui.client.PartyTeamCompat;
 import iskallia.vault.world.data.VaultPartyData.Party;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
@@ -178,6 +180,11 @@ final class PartyPanelRenderer {
         boolean hovered = isRowHovered(mouseX, mouseY, rowLeft, rowRight, rowY);
         if (hovered) {
             GuiComponent.fill(poseStack, rowLeft, rowY - 2, rowRight, rowY + ROW_HEIGHT - 2, 0x663C3122);
+            if (PartyInviteCompat.usesUnifiedInvites()) {
+                boolean locked = PartyRules.removeLocked(true, memberId, currentParty.getMembers(), PartyTeamCompat.currentTeam());
+                queueTooltip.accept(new TranslatableComponent(locked ? "screen.vaultpartyui.team_member_locked"
+                        : "screen.vaultpartyui.member_actions_help", PartyPlayerLookup.resolvePlayerName(memberId)));
+            }
         }
 
         int x = rowLeft + 2;
@@ -277,13 +284,14 @@ final class PartyPanelRenderer {
         int nameWidth = Math.max(0, actionX - x - 6);
         font.draw(poseStack, Objects.requireNonNull(font.plainSubstrByWidth(Objects.requireNonNull(row.player.name), nameWidth)), x, rowY, RowPresentation.nameColor(row.state));
 
-        Component action = row.state == RowState.INVITEABLE
+        Component action = row.state == RowState.INVITEABLE && !PartyInviteCompat.usesUnifiedInvites()
                 ? new TranslatableComponent("screen.vaultpartyui.invite_to_party")
                 : RowPresentation.actionLabel(row, partyLeader);
         if (action != null) {
             font.draw(poseStack, Objects.requireNonNull(action.getString()), actionX, rowY, RowPresentation.actionColor(row.state));
             if (row.state == RowState.INVITEABLE && isActionHovered(mouseX, mouseY, actionX, rowY)) {
-                queueTooltip.accept(new TranslatableComponent("screen.vaultpartyui.tip_invite_to_party"));
+                queueTooltip.accept(new TranslatableComponent(PartyInviteCompat.usesUnifiedInvites()
+                        ? "screen.vaultpartyui.hidden_party_explanation" : "screen.vaultpartyui.tip_invite_to_party"));
             }
         }
     }
