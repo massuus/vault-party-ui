@@ -52,15 +52,15 @@ minecraft {
     }
 }
 
-def vaultHuntersJar = file(providers.gradleProperty('vault_hunters_jar').orElse('C:/Users/samva/curseforge/minecraft/Instances/Vault Hunters Third Edition - Remastered/mods/the_vault-1.18.2-3.21.5-remastered.6574.jar').get())
 def vaultHuntersGroup = 'dev.massuus.vault'
 def vaultHuntersArtifact = 'the_vault'
-def vaultHuntersVersion = providers.gradleProperty('vault_hunters_version').orElse('1.18.2-3.21.5-remastered.6574').get()
+def vaultHuntersVersion = providers.gradleProperty('vault_hunters_version').get()
 def vaultHuntersRepo = file("$rootDir/local-maven")
-def voiceChatJar = file(providers.gradleProperty('voicechat_jar').orElse('C:/Users/samva/curseforge/minecraft/Instances/Vault Hunters Third Edition - Remastered/mods/voicechat-forge-1.18.2-2.6.16.jar').get())
+def vaultHuntersJar = file("$vaultHuntersRepo/dev/massuus/vault/the_vault/$vaultHuntersVersion/the_vault-${vaultHuntersVersion}.jar")
+def voiceChatJar = file(providers.gradleProperty('voicechat_jar').orElse('C:/Users/samva/curseforge/minecraft/Instances/Vault Hunters Third Edition - Remastered (4)/mods/voicechat-forge-1.18.2-2.6.16.jar').get())
 
 if (!vaultHuntersJar.exists()) {
-    throw new GradleException("Vault Hunters jar not found at ${vaultHuntersJar}. Set -Pvault_hunters_jar to the mod jar path.")
+    throw new GradleException("Vault Hunters jar not found at ${vaultHuntersJar}. Stage the pinned jar and matching POM as described in README.md.")
 }
 
 repositories {
@@ -85,6 +85,13 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
     options.compilerArgs += ['-Xlint:all']
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.property 'vault_hunters_version', vaultHuntersVersion
+    filesMatching('META-INF/mods.toml') {
+        expand vault_hunters_version: vaultHuntersVersion
+    }
 }
 
 jar {

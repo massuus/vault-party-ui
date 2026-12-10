@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="vaultpartyui"
-version="${file.jarVersion}"
+version="\${file.jarVersion}"
 displayName="Vault Party UI"
 authors="Massuus"
 logoFile="logo.png"
@@ -18,6 +18,13 @@ modId="forge"
 mandatory=true
 versionRange="[40,)"
 ordering="NONE"
+side="CLIENT"
+
+[[dependencies.vaultpartyui]]
+modId="the_vault"
+mandatory=true
+versionRange="[${vault_hunters_version}]"
+ordering="AFTER"
 side="CLIENT"
 
 [[dependencies.vaultpartyui]]

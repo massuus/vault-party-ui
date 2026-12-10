@@ -10,6 +10,11 @@ out/
 hs_err_pid*
 replay_pid*
 
+# Python
+__pycache__/
+*.py[cod]
+/.venv/
+
 # IDE/editor
 .idea/
 *.iml
@@ -29,5 +34,9 @@ crash-reports/
 Thumbs.db
 
 # Local helper artifacts
+/tests/
+/docs/
 bin/
-release-artifacts/*
+output/
+release-artifacts/
+/.release-worktrees/

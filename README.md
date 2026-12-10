@@ -1,179 +1,87 @@
 # Vault Party UI
 
-Client-side Forge mod for Vault Hunters (Minecraft 1.18.2) that provides a party management screen.
+A client-side Forge addon for Vault Hunters that puts party management in one screen. Press **I** to open **PARTY UI**; the keybind can be changed in Minecraft's Controls menu.
+
+Version **2.0.0** rebuilds the interface with native Vault Hunters elements and follows the player's active VH theme.
 
 ## Features
 
-- Open a party UI with a keybind (default: `I`, rebindable in Controls).
-- Create/leave/disband party actions.
-- Invite nearby/all actions.
-- Invite handling (accept/decline), including party-switch requests with clickable chat actions.
-- Client-only party switch requests use readable private messages, with automatic leave/invite/accept coordination when both players have Vault Party UI.
-- Auto-accept modes: off, favorites only, or all.
-- Party member list panel.
-- Online player list with per-player `Invite` / `Remove` actions.
-- Invite Favorites quick action for every available favorite player.
-- Optional keybinds for create/invite-all, create/invite-favorites, and invite-nearby.
-- Optional Simple Voice Chat integration when the voice chat mod is installed.
-- Invite your voice group to your Vault party, invite your party to voice chat, and see microphone icons for players in your current voice group.
+- Two panels show your party and online players together, with player heads, favorites, leader/self labels, and offline status.
+- Search and scroll the player lists. Use Up/Down to select an online player and Enter for their party action when search is not focused.
+- Create, leave, disband, and restore the previous party. Leaders can remove members, including offline members whose names are known.
+- Invite individual players, nearby players, all online players, favorites, or your current voice group.
+- Accept or decline incoming party invitations. Click Auto accept to cycle through Off, Favorites, and All; it also works while the screen is closed.
+- Invite a player already in another party to switch. Individual invites try normally first and send a switch request after matching VH's rejection. Bulk invitations do not send switch requests.
+- View party-member difficulty and click your own to change it. Other players' values are the last queried values; difficulty changes are blocked inside vaults.
+- Optional quick-action keybinds, update checking, and links to the mod and creator pages.
 
-## Changelog
+Disbanding and switching parties require confirmation. Member removal does not. The server remains responsible for permissions and the final outcome of every action.
 
-### 1.8.3
+## Optional Simple Voice Chat integration
 
-- Invite to team now creates a team automatically when needed, using the pack’s default name and sharing settings. It waits for the server team sync before inviting the selected player, including after the screen closes. Disconnecting, the target going offline, or a creation timeout cancels the pending invite.
+- Invite your voice group to your Vault party, or your Vault party to your voice group.
+- Invite individual online players to voice chat, including players outside your party.
+- Create an Open, Normal, or Isolated group with an optional password; Open is the default.
+- Join an available party member's voice group or leave your current group.
+- See microphone icons beside players in your voice group.
+- Use the Vault Party shortcut in Simple Voice Chat's group screen.
 
-### 1.8.2
+Voice controls are unavailable while voice chat is disconnected. The addon also loads when Simple Voice Chat is absent.
 
-- Added Invite to team in Team info on new packs, with a searchable, scrollable online player list. Existing teammates and yourself are excluded; team capacity and invite cooldowns disable unavailable actions. The server checks other players’ team membership.
+## Requirements and installation
 
-### 1.8.1
+- Minecraft **1.18.2** and Forge **40.x**.
+- Java **17** for the game and build.
+- Vault Hunters **`1.18.2-22.0.2-remastered.7275`**. This is the exact supported VH mod build, not a promise of compatibility with older or future builds.
+- Optional: Simple Voice Chat **2.6.16** for voice features.
 
-- Removed the invite choice popup. Click Invite to send a normal invite; Shift-click Invite to request a party switch on new packs.
+Place the Vault Party UI jar in the **client instance's `mods` folder**, remove any older Vault Party UI jar from that folder, and restart Minecraft. The server does not need this addon.
 
-### 1.8
+For automatic switch coordination, both players need Vault Party UI. Players without it receive a readable private message explaining how to leave their party and request another invite. Other players' party membership is not available to the client, so the addon relies on VH's invitation response.
 
-- Supports both the legacy party invite API and the unified party/team API in Remastered Pre-release v3.0.2.
-- New packs show Team info with members, sharing settings, and a confirmed Leave team action. Team invites remain under the pack's own controls and are never auto-accepted by Vault Party UI.
-- Shows teammate labels and disables known team-restricted Leave, Switch and Disband actions with explanations. Disband is restricted to leaders on new packs; older packs retain their previous behavior.
-- New packs offer Send party invite or Request party switch for individual invites, because other players' parties are no longer synced. Bulk actions continue to send normal invites.
-- Leaders can right-click party members to request removal on new packs, including offline members whose names the client knows. Unknown offline names require seeing the player online first. The server checks restrictions involving other teams, which clients cannot inspect.
-- Removal feedback reports a request instead of claiming success before the server confirms it.
+## Saved preferences
 
-### 1.7.2
+Settings, favorite UUIDs, and remembered party members are stored in `config/vaultpartyui.json`. On first use, existing `vaultpartyui-party-settings.txt`, `vaultpartyui-favorites.txt`, and `vaultpartyui-previous-party.txt` files are imported if the JSON file does not exist. The original text files are kept.
 
-- Fixed a crash on entering a world in Remastered Pre-release v3.0.2, which replaced the party invite API with a shared party/team invite API.
-- Retained compatibility with the older party invite API. Party invite actions and auto-accept ignore team invites.
+The saved preferences are shared by worlds and servers in that client instance. Pending invitations, switch requests, and session caches are cleared on disconnect.
 
-### 1.7.1
+## Building from source
 
-- Fixed automatic party-member difficulty lookups issuing an unsupported command and showing an error while inside a vault.
+Use Java 17 to run the included Gradle wrapper. The pinned Vault Hunters jar is not distributed in this repository; stage your copy and a matching POM here:
 
-### 1.7
+```text
+local-maven/dev/massuus/vault/the_vault/1.18.2-22.0.2-remastered.7275/
+  the_vault-1.18.2-22.0.2-remastered.7275.jar
+  the_vault-1.18.2-22.0.2-remastered.7275.pom
+```
 
-- Added client-only party switch requests for players who are already in another party.
-- Added clickable Switch Party and Decline actions in private chat for Vault Party UI users.
-- Added a secure, expiring one-time handshake before the real party invite is sent.
-- Kept readable switch instructions as a fallback for players without Vault Party UI.
+The POM should contain:
 
-### 1.6
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>dev.massuus.vault</groupId>
+  <artifactId>the_vault</artifactId>
+  <version>1.18.2-22.0.2-remastered.7275</version>
+</project>
+```
 
-- Added each online party member's local Vault difficulty beside their name.
-- Added a difficulty picker: click your own difficulty label in the party list to change it.
-- Removed party-member HP values from the party list while retaining useful status indicators.
-- Fixed party-member names and difficulty labels being unnecessarily clipped at larger GUI scales.
-
-### 1.5.2
-
-- Invite buttons are now available when you are not in a party; they create the party and run the invite action in one click.
-
-### 1.5.1
-
-- Added scrollable party and online player lists so large parties no longer overflow the panels.
-- Added an in-memory player name and skin cache so offline party members keep their last seen name/head.
-- Offline party members now render gray and show `[Offline]`.
-
-### 1.5
-
-- Added a Restore Previous button next to Create Party that recreates the last remembered party and re-invites previous members.
-- Added a hover preview for Restore Previous showing who will be invited.
-- Added a footer update indicator that checks GitHub releases and shows an Update available pill when a newer version exists.
-- Updated footer links so the version opens the CurseForge mod page and Made by Massuus opens the CurseForge creator page.
-- Split more party screen behavior into smaller renderer, controller, footer, snapshot, and update-checker helpers.
-
-### 1.4
-
-- Added optional Simple Voice Chat integration.
-- Added voice group actions for inviting voice chat members to your Vault party.
-- Added party-to-voice-chat invites, including a create voice group screen when you are not already in a voice group.
-- Added microphone indicators for players in your current voice group.
-- Reworked the party panel so party members in your voice group are shown first.
-- Added per-player actions to invite party members to voice chat or voice group members to the Vault party.
-- Updated the top party controls with grouped Manage Party and Invite sections.
-
-### 1.3
-
-- Added persisted auto-accept modes: off, favorites only, and all.
-- Added optional keybinds for quick party actions.
-- Added a confirmation dialog before disbanding a party.
-- Added clickable version and creator credit links in the party screen.
-- Added built-in website confirmation flow that closes correctly after open or cancel.
-- Swapped the party member HP suffix for a heart glyph.
-
-### 1.2.2
-
-- Removed Runtime.getRuntime() fallback.
-
-### 1.2.1
-
-- Fixed the accept and decline invite buttons so they sit correctly around the Create Party button.
-
-### 1.2.0
-
-- Added favorite players with a clickable star in the online player list.
-- Added Invite Favorites to invite every available favorite player at once.
-- Reworked the party screen layout to better fit the top controls and both list panels.
-- Improved the offline player label shown in the party list.
-
-### 1.1.0
-
-- Added auto-accept invites toggle that works even when the screen is closed.
-- Added player heads beside party and online player names.
-- Improved row states, invite cooldown handling, and inline UI feedback.
-- Refined layout spacing and removed the extra filter button/context text.
-- Split party screen logic into helper classes to keep the screen file smaller.
-
-### 1.0.0
-
-- Initial release of the Vault Party UI.
-- Added the party management screen, keybind, and core invite/remove actions.
-
-## Requirements
-
-- Minecraft `1.18.2`
-- Forge `40.x`
-- Vault Hunters modpack (client)
-
-## Development
-
-Build in workspace root:
+Build on Windows:
 
 ```powershell
 .\gradlew.bat build
 ```
 
-Compile only:
+Or on Linux/macOS:
 
-```powershell
-.\gradlew.bat compileJava
+```sh
+sh ./gradlew build
 ```
 
-To compile against another locally staged Vault jar, select its local Maven version with
-`-Pvault_hunters_version=<version>` and provide `-Pvault_hunters_jar=<path>`.
-The jar and matching POM must exist under `local-maven/dev/massuus/vault/the_vault/<version>/`.
+The resulting mod jar is in `build/libs/`. The version and supported VH build are defined in `gradle.properties`.
 
-Run the compatibility checks with actual legacy and modern Vault jars:
+The optional voice-chat compile dependency can be supplied with `-Pvoicechat_jar=<path-to-voicechat-jar>`. If omitted, the build checks the developer's local Remastered (4) instance. Runtime integration remains optional.
 
-```powershell
-python tests/invite_compat.py <legacy-vault.jar> <modern-vault.jar>
-```
+## Release history
 
-These checks exercise the actual invite and team client state with a stubbed network sender,
-plus team restrictions and the absence of the team API on legacy packs. Full rendering and
-multiplayer flows still require an in-game check.
-
-## Deploy To CurseForge Instance
-
-A helper script is included:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy.ps1
-```
-
-Or use VS Code task: `build-and-deploy`.
-
-## Notes
-
-- This mod is client-side UI logic.
-- Server still enforces party rules and command permissions.
-- For real testing, run it inside the Vault Hunters pack client instance.
+See [CHANGELOG.md](CHANGELOG.md) for the 2.0 changes and previous releases.

@@ -13,6 +13,7 @@ public final class ClientSetupEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        ClientKeyMappings.onClientSetup(event);
+        KeyBindings.onClientSetup(event);
+        PartyUiClient.initialize();
     }
 }

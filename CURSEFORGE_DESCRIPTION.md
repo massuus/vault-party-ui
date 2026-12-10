@@ -1,104 +1,37 @@
 # Vault Party UI
 
-Vault Party UI is a client-side Forge mod for Vault Hunters 1.18.2 that adds a fast, focused party management screen. It reduces chat command spam and keeps the most common party actions in one place.
+Manage your Vault Hunters party from one screen. Press **I** to open **PARTY UI**, or choose another key in Minecraft's Controls menu.
 
-By default press `I` to open the UI. It can be changed in the key-bind settings.
+The 2.0 interface uses Vault Hunters' native controls and textures and follows your active VH theme. Your party and online players appear side by side, with compact rows, player heads, favorite stars, and voice-group microphone icons.
 
-## Features
+## Party controls
 
-*   Open a party UI with a keybind instead of typing `/party` commands by hand.
-*   Create, leave, and disband parties.
-*   Invite nearby players, invite everyone nearby, or invite favorites.
-*   Handle incoming party invites with accept and decline buttons.
-*   Keep track of current party members and online players in one screen.
-*   Invite or remove players directly from the player list.
-*   Mark favorite players with a star and send favorite-only invites.
-*   Use an auto-accept invites toggle for faster party joins.
-*   Auto-accept can be set to off, favorites only, or all.
-*   Invite Favorites quick action for every available favorite player.
-*   Optional keybinds for create/invite-all, create/invite-favorites, and invite-nearby.
-*   Optional Simple Voice Chat integration when the voice chat mod is installed.
-*   Invite your voice group to your Vault party, invite your party to voice chat, and see microphone icons for players in your current voice group.
+- Create, leave, disband, or restore your previous party.
+- Invite one player, nearby players, all online players, favorites, or your current voice group.
+- Search and scroll the player lists, or select a player with the arrow keys.
+- Accept and decline incoming party invitations.
+- Cycle auto-accept between Off, Favorites, and All, including while the screen is closed.
+- Ask someone already in another party to switch, with clickable chat actions when they also have Party UI.
+- Remove party members as leader, including offline members whose names are known.
+- Click your own displayed difficulty to change it outside a vault.
 
-## Why use it?
+Disbanding and switching parties have confirmations. Member removal is immediate. Party permissions and final results are controlled by the server.
 
-If you play Vault Hunters with friends, this mod makes party management much less annoying. Instead of constantly typing commands, you get a dedicated UI for the most common party actions, plus favorites, auto-accept and quick actions  make repeated party setup faster.
+## Optional voice chat
+
+With **Simple Voice Chat 2.6.16**, you can invite your voice group to your Vault party, invite your party to voice chat, and invite individual players even when they are outside your party. Create a group with an optional password, join a party member's available group, or leave your current group. New groups default to **Open**.
+
+Microphone icons show players in your voice group. A Vault Party shortcut is also available in Simple Voice Chat's group screen. Voice actions disable when voice chat is disconnected, and Party UI still loads without the voice mod.
 
 ## Requirements
 
-*   Minecraft 1.18.2
-*   Forge 40.x
-*   Vault Hunters modpack
+- Minecraft **1.18.2**
+- Forge **40.x** and Java **17**
+- Vault Hunters mod build **`1.18.2-22.0.2-remastered.7275`**
 
-## Notes
+Install the addon in your **client's `mods` folder** and restart Minecraft. No server installation is needed. Remove older Party UI jars from that folder before upgrading.
 
-*   This mod is client-side only.
-*   The server still controls party permissions and final command behavior.
-*   Simple Voice Chat support is optional. Vault Party UI can still run when the voice chat mod is not installed.
+Automatic party-switch coordination requires Party UI on both clients. Players without it receive instructions for switching manually. Bulk invitations remain ordinary invites and do not send switch requests.
 
-## Changelog
+Existing settings, favorites, and remembered party members are imported into the new versioned configuration. Original settings files are retained.
 
-### 1.5.2
-
-*   Invite buttons are now available when you are not in a party; they create the party and run the invite action in one click.
-
-### 1.5.1
-
-*   Added scrollable party and online player lists so large parties no longer overflow the panels.
-*   Added an in-memory player name and skin cache so offline party members keep their last seen name/head.
-*   Offline party members now render gray and show `[Offline]`.
-
-### 1.5
-
-*   Added a Restore Previous button next to Create Party that recreates the last remembered party and re-invites previous members.
-*   Added a hover preview for Restore Previous showing who will be invited.
-*   Added a footer update indicator that checks GitHub releases and shows an Update available pill when a newer version exists.
-*   Updated footer links so the version opens the CurseForge mod page and Made by Massuus opens the CurseForge creator page.
-*   Split more party screen behavior into smaller renderer, controller, footer, snapshot, and update-checker helpers.
-
-### 1.4
-
-*   Added optional Simple Voice Chat integration.
-*   Added voice group actions for inviting voice chat members to your Vault party.
-*   Added party-to-voice-chat invites, including a create voice group screen when you are not already in a voice group.
-*   Added microphone indicators for players in your current voice group.
-*   Reworked the party panel so party members in your voice group are shown first.
-*   Added per-player actions to invite party members to voice chat or voice group members to the Vault party.
-*   Updated the top party controls with grouped Manage Party and Invite sections.
-
-### 1.3
-
-*   Added persisted auto-accept modes: off, favorites only, and all.
-*   Added optional keybinds for quick party actions.
-*   Added a confirmation dialog before disbanding a party.
-*   Added clickable version and creator credit links in the party screen.
-*   Added built-in website confirmation flow that closes correctly after open or cancel.
-*   Swapped the party member HP suffix for a heart glyph.
-
-### 1.2.2
-
-*   Removed the `Runtime.getRuntime()` fallback from the external link handler.
-
-### 1.2.1
-
-*   Fixed the accept and decline invite buttons so they sit correctly around the Create Party button.
-
-### 1.2.0
-
-*   Added favorite players with a clickable star in the online player list.
-*   Added Invite Favorites to invite every available favorite player at once.
-*   Reworked the party screen layout to better fit the top controls and both list panels.
-*   Improved the offline player label shown in the party list.
-
-### 1.1.0
-
-*   Added auto-accept invites toggle that works even when the screen is closed.
-*   Added player heads beside party and online player names.
-*   Improved row states, invite cooldown handling, and inline UI feedback.
-*   Refined layout spacing and removed the extra filter button/context text.
-*   Split party screen logic into helper classes to keep the screen file smaller.
-
-### 1.0.0
-
-*   Initial release of Vault Party UI.
-*   Added the party management screen, keybind, and core invite/remove actions.
