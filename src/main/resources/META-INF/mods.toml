@@ -23,7 +23,7 @@ side="CLIENT"
 [[dependencies.vaultpartyui]]
 modId="the_vault"
 mandatory=true
-versionRange="[${vault_hunters_version}]"
+versionRange="[${vault_hunters_min_version},)"
 ordering="AFTER"
 side="CLIENT"
 

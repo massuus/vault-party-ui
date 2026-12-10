@@ -27,7 +27,7 @@ Microphone icons show players in your voice group. A Vault Party shortcut is als
 
 - Minecraft **1.18.2**
 - Forge **40.x** and Java **17**
-- Vault Hunters mod build **`1.18.2-22.0.2-remastered.7275`**
+- Vault Hunters mod build **`1.18.2-22.0.2-remastered.7275` or newer**
 
 Install the addon in your **client's `mods` folder** and restart Minecraft. No server installation is needed. Remove older Party UI jars from that folder before upgrading.
 

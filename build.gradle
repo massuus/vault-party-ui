@@ -89,8 +89,9 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('processResources', ProcessResources).configure {
     inputs.property 'vault_hunters_version', vaultHuntersVersion
+    inputs.property 'vault_hunters_min_version', providers.gradleProperty('vault_hunters_min_version').get()
     filesMatching('META-INF/mods.toml') {
-        expand vault_hunters_version: vaultHuntersVersion
+        expand vault_hunters_min_version: providers.gradleProperty('vault_hunters_min_version').get()
     }
 }
 

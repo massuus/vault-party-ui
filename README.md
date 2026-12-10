@@ -32,7 +32,7 @@ Voice controls are unavailable while voice chat is disconnected. The addon also 
 
 - Minecraft **1.18.2** and Forge **40.x**.
 - Java **17** for the game and build.
-- Vault Hunters **`1.18.2-22.0.2-remastered.7275`**. This is the exact supported VH mod build, not a promise of compatibility with older or future builds.
+- Vault Hunters **`1.18.2-22.0.2-remastered.7275` or newer**. Compatibility has been checked against this build and `1.18.2-22.0.3-remastered.7285`; newer builds are allowed to load.
 - Optional: Simple Voice Chat **2.6.16** for voice features.
 
 Place the Vault Party UI jar in the **client instance's `mods` folder**, remove any older Vault Party UI jar from that folder, and restart Minecraft. The server does not need this addon.
@@ -50,9 +50,9 @@ The saved preferences are shared by worlds and servers in that client instance. 
 Use Java 17 to run the included Gradle wrapper. The pinned Vault Hunters jar is not distributed in this repository; stage your copy and a matching POM here:
 
 ```text
-local-maven/dev/massuus/vault/the_vault/1.18.2-22.0.2-remastered.7275/
-  the_vault-1.18.2-22.0.2-remastered.7275.jar
-  the_vault-1.18.2-22.0.2-remastered.7275.pom
+local-maven/dev/massuus/vault/the_vault/1.18.2-22.0.3-remastered.7285/
+  the_vault-1.18.2-22.0.3-remastered.7285.jar
+  the_vault-1.18.2-22.0.3-remastered.7285.pom
 ```
 
 The POM should contain:
@@ -62,7 +62,7 @@ The POM should contain:
   <modelVersion>4.0.0</modelVersion>
   <groupId>dev.massuus.vault</groupId>
   <artifactId>the_vault</artifactId>
-  <version>1.18.2-22.0.2-remastered.7275</version>
+  <version>1.18.2-22.0.3-remastered.7285</version>
 </project>
 ```
 
@@ -78,7 +78,7 @@ Or on Linux/macOS:
 sh ./gradlew build
 ```
 
-The resulting mod jar is in `build/libs/`. The version and supported VH build are defined in `gradle.properties`.
+The resulting mod jar is in `build/libs/`. The mod version, VH compile version, and minimum VH runtime version are defined in `gradle.properties`.
 
 The optional voice-chat compile dependency can be supplied with `-Pvoicechat_jar=<path-to-voicechat-jar>`. If omitted, the build checks the developer's local Remastered (4) instance. Runtime integration remains optional.
 
